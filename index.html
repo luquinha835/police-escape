@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Police Escape 3D</title>
+
+<style>
+body{
+margin:0;
+overflow:hidden;
+background:black;
+font-family:Arial;
+}
+
+#ui{
+position:absolute;
+top:10px;
+left:10px;
+color:white;
+font-size:20px;
+}
+
+#score{
+position:absolute;
+top:40px;
+left:10px;
+color:white;
+}
+</style>
+
+</head>
+
+<body>
+
+<div id="ui">WASD para dirigir</div>
+<div id="score">Tempo: 0</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
+
+<script>
+
+let scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87ceeb);
+
+let camera = new THREE.PerspectiveCamera(
+75,
+window.innerWidth/window.innerHeight,
+0.1,
+1000
+);
+
+let renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(window.innerWidth,window.innerHeight);
+document.body.appendChild(renderer.domElement);
+
+let light = new THREE.DirectionalLight(0xffffff,1);
+light.position.set(20,50,20);
+scene.add(light);
+
+let ground = new THREE.Mesh(
+new THREE.PlaneGeometry(1000,1000),
+new THREE.MeshStandardMaterial({color:0x333333})
+);
+
+ground.rotation.x = -Math.PI/2;
+scene.add(ground);
+
+function createBuilding(x,z){
+
+let h = Math.random()*20+10;
+
+let b = new THREE.Mesh(
+new THREE.BoxGeometry(10,h,10),
+new THREE.MeshStandardMaterial({color:0x888888})
+);
+
+b.position.set(x,h/2,z);
+
+scene.add(b);
+
+}
+
+for(let i=0;i<80;i++){
+
+createBuilding(
+Math.random()*400-200,
+Math.random()*400-200
+);
+
+}
+
+function createCar(color){
+
+let g = new THREE.Group();
+
+let body = new THREE.Mesh(
+new THREE.BoxGeometry(2,0.8,4),
+new THREE.MeshStandardMaterial({color})
+);
+
+body.position.y = 0.5;
+
+let top = new THREE.Mesh(
+new THREE.BoxGeometry(1.5,0.7,2),
+new THREE.MeshStandardMaterial({color:0xffffff})
+);
+
+top.position.y = 1;
+
+g.add(body);
+g.add(top);
+
+scene.add(g);
+
+return g;
+
+}
+
+let player = createCar(0x00ffcc);
+
+let police = [];
+
+for(let i=0;i<4;i++){
+
+let p = createCar(0xff0000);
+
+p.position.x = Math.random()*50-25;
+p.position.z = Math.random()*50-25;
+
+police.push(p);
+
+}
+
+camera.position.set(0,8,12);
+
+let keys = {};
+
+document.addEventListener("keydown",e=>{
+keys[e.key.toLowerCase()] = true;
+});
+
+document.addEventListener("keyup",e=>{
+keys[e.key.toLowerCase()] = false;
+});
+
+let speed = 0;
+
+function updatePlayer(){
+
+if(keys["w"]) speed += 0.02;
+if(keys["s"]) speed -= 0.02;
+
+speed *= 0.98;
+
+if(keys["a"]) player.rotation.y += 0.05;
+if(keys["d"]) player.rotation.y -= 0.05;
+
+player.position.x -= Math.sin(player.rotation.y)*speed;
+player.position.z -= Math.cos(player.rotation.y)*speed;
+
+}
+
+function updatePolice(){
+
+police.forEach(p=>{
+
+p.position.x += (player.position.x - p.position.x)*0.01;
+p.position.z += (player.position.z - p.position.z)*0.01;
+
+});
+
+}
+
+function checkCatch(){
+
+for(let p of police){
+
+let dx = player.position.x - p.position.x;
+let dz = player.position.z - p.position.z;
+
+let d = Math.sqrt(dx*dx+dz*dz);
+
+if(d<2){
+
+alert("🚓 Polícia te pegou!");
+location.reload();
+
+}
+
+}
+
+}
+
+let time = 0;
+
+function animate(){
+
+requestAnimationFrame(animate);
+
+updatePlayer();
+updatePolice();
+checkCatch();
+
+camera.position.x = player.position.x + Math.sin(player.rotation.y)*10;
+camera.position.z = player.position.z + Math.cos(player.rotation.y)*10;
+camera.lookAt(player.position);
+
+renderer.render(scene,camera);
+
+time += 0.016;
+document.getElementById("score").innerText =
+"Tempo: "+time.toFixed(1);
+
+}
+
+animate();
+
+</script>
+
+</body>
+</html>
